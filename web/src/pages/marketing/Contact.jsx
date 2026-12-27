@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
 import { IconCheck } from '../../components/Icons.jsx';
+import { Backdrop, LiquidScene } from '../../components/Liquid.jsx';
 
 export default function Contact() {
   const [form, setForm] = useState({ name: '', email: '', company: '', use_case: 'Voice agents', message: '' });
@@ -19,8 +20,10 @@ export default function Contact() {
   }
 
   return (
-    <section className="section">
-      <div className="grid-2" style={{ gap: 64 }}>
+    <section className="page-hero contact-hero">
+      <Backdrop />
+      <LiquidScene scene="page" />
+      <div className="hero-wrap grid-2" style={{ gap: 64 }}>
         <div className="stack" style={{ alignContent: 'start' }}>
           <span className="eyebrow">Contact sales</span>
           <h1 className="h-display" style={{ fontSize: 'clamp(36px, 5vw, 56px)' }}>Talk to the Cuegram team</h1>

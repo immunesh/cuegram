@@ -30,15 +30,15 @@ export default function Dashboard() {
           </div>
           <Link to={`${base}/keys?create=1`} className="btn btn-primary btn-lg" style={{ justifySelf: 'start' }}>Create API Key</Link>
         </div>
-        <div className="card" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, minHeight: 300 }}>
-          <div style={{ display: 'grid', alignContent: 'space-between', gap: 24, borderRight: '1px solid var(--border)', paddingRight: 24 }}>
+        <div className="card credit-card">
+          <div className="credit-side">
             <div>
               <h2 style={{ fontSize: 26, fontWeight: 500 }}>Credit</h2>
               <div className="big-credit">{usd(project.balance, 2)}</div>
             </div>
             <Link to={`${base}/billing`} className="btn btn-outline btn-lg">View Billing &amp; Plans</Link>
           </div>
-          <div className="stack-sm" style={{ alignContent: 'start', paddingTop: 30 }}>
+          <div className="stack-sm credit-plan">
             <span className="muted" style={{ fontSize: 18 }}>Your plan:</span>
             <span style={{ fontSize: 34, fontWeight: 500, lineHeight: 1.15 }}>{PLAN_NAME[project.plan]}</span>
             {project.plan === 'payg' && <p className="muted" style={{ fontSize: 16 }}><Link className="accent" to={`${base}/billing`}>Upgrade</Link> to receive better rates &amp; benefits.</p>}
@@ -58,13 +58,13 @@ export default function Dashboard() {
         <h2 style={{ fontSize: 32, fontWeight: 500 }}>Explore APIs</h2>
       </div>
       <div className="grid-3">
-        <Explore to={`${base}/playground/stt`} a={IconWave} b={IconLines} ca="#60a5fa" cb="#3b82f6" title="Speech to Text" text="Transcribe recordings or live audio with diarization, formatting and intelligence." />
-        <Explore to={`${base}/playground/tts`} a={IconLines} b={IconWave} ca="#f472b6" cb="#db2777" title="Text to Speech" text="Turn text into natural speech with 27 Lyra voices." />
-        <Explore to={`${base}/playground/agent`} a={IconHeadset} ca="#a78bfa" title="Voice Agent" text="Talk to an agent that listens, thinks and speaks — with function calling." />
+        <Explore to={`${base}/playground/stt`} a={IconWave} b={IconLines} ca="#1f7fe0" cb="#2b55d9" title="Speech to Text" text="Transcribe recordings or live audio with diarization, formatting and intelligence." />
+        <Explore to={`${base}/playground/tts`} a={IconLines} b={IconWave} ca="#0f86b8" cb="#1f6fd6" title="Text to Speech" text="Turn text into natural speech with 27 Lyra voices." />
+        <Explore to={`${base}/playground/agent`} a={IconHeadset} ca="#5a52e6" title="Voice Agent" text="Talk to an agent that listens, thinks and speaks — with function calling." />
       </div>
 
       <div className="grid-2" style={{ marginTop: 20 }}>
-        <div className="card stack">
+        <div className="card card-3d stack">
           <h3 style={{ fontSize: 20 }}>Make your first request</h3>
           <p className="muted">Create a key, export it, then transcribe a file or generate speech.</p>
           <CodeTabs samples={{
@@ -72,7 +72,7 @@ export default function Dashboard() {
             'Text to Speech': `curl -X POST "${location.origin}/v1/speak?model=lyra-heart-en" \\\n  -H "Authorization: Token $CUEGRAM_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"text": "Hello from Cuegram!"}' -o hello.mp3`,
           }} />
         </div>
-        <div className="card stack">
+        <div className="card card-3d stack">
           <h3 style={{ fontSize: 20 }}>Platform status</h3>
           <p className="muted" style={{ fontSize: 14 }}>Models load on first use and stay in memory.</p>
           {status.data && (

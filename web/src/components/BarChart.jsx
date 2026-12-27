@@ -2,8 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 
 // Single-series daily column chart: thin columns (<=24px) with a 4px rounded tip
 // and square base, recessive grid, per-column hover tooltip with a full-height hit area.
-// Fill #12a86c passes the palette validator against the dark chart surface.
-const FILL = '#12a86c';
+// Fill reads at 7:1 against the --surface card behind it.
+const FILL = '#2fd3ff';
 
 /** Round a step up to 1, 2 or 5 × 10^n so tick labels stay readable. */
 function niceStep(v) {

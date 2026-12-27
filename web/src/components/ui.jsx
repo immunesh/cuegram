@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { IconCheck, IconCopy, IconX } from './Icons.jsx';
 
 // ---------- toasts ----------
@@ -29,7 +30,8 @@ export function Modal({ title, onClose, children, footer, width }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  return (
+  // Rendered on <body>: a blurred ancestor (the top bar) would otherwise clip the fixed overlay.
+  return createPortal(
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title} style={width ? { width: `min(${width}px, 100%)` } : undefined}>
         <div className="modal-head">
@@ -39,7 +41,8 @@ export function Modal({ title, onClose, children, footer, width }) {
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

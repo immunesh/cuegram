@@ -53,7 +53,7 @@ export function Logo({ size = 22, text = true }) {
   return (
     <span className="logo" style={{ fontSize: size }}>
       <svg width={size + 4} height={size + 4} viewBox="0 0 32 32" aria-hidden="true">
-        <g fill="var(--accent)">
+        <g fill="currentColor">
           <rect x="4" y="12" width="4" height="8" rx="2" />
           <rect x="10" y="7" width="4" height="18" rx="2" />
           <rect x="16" y="3" width="4" height="26" rx="2" />

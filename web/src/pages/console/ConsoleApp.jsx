@@ -7,6 +7,7 @@ import {
   Logo, IconEar, IconMic, IconHeadset, IconBrain, IconHome, IconKey, IconChart, IconUsers, IconDollar, IconChevron,
   IconSidebar, IconSparkle, IconBook, IconBuilding, IconCheck, IconPlus, IconUser, IconLogout, IconMenu,
 } from '../../components/Icons.jsx';
+import { Backdrop, LiquidScene } from '../../components/Liquid.jsx';
 import Dashboard from './Dashboard.jsx';
 import ApiKeys from './ApiKeys.jsx';
 import { UsageOverview, UsageLogs } from './Usage.jsx';
@@ -118,6 +119,7 @@ function Shell({ children }) {
       </aside>
       {mobileOpen && <div className="overlay only-mobile" style={{ zIndex: 70 }} onClick={() => setMobileOpen(false)} />}
       <div className="main">
+        <div className="console-art"><Backdrop drop={false} /><LiquidScene scene="page" animate={false} /></div>
         <TopBar onMenu={() => setMobileOpen(true)} />
         {children}
       </div>
@@ -164,8 +166,9 @@ function TopBar({ onMenu }) {
   const [menu, setMenu] = useState(null);
   const [creating, setCreating] = useState(false);
   const close = useCallback(() => setMenu(null), []);
-  const projRef = useClickOutside(close);
-  const userRef = useClickOutside(close);
+  // Each menu closes only itself: a press inside one counts as "outside" for the other.
+  const projRef = useClickOutside(useCallback(() => setMenu((m) => (m === 'project' ? null : m)), []));
+  const userRef = useClickOutside(useCallback(() => setMenu((m) => (m === 'user' ? null : m)), []));
   const nav = useNavigate();
   const base = `/project/${project.id}`;
 
@@ -193,9 +196,9 @@ function TopBar({ onMenu }) {
       <div className="row" style={{ marginLeft: 'auto', gap: 6 }}>
         <Link className="btn btn-ghost hide-sm" to={`${base}/playground/agent`}><IconSparkle size={18} /> Playground</Link>
         <Link className="btn btn-ghost hide-sm" to="/docs" target="_blank"><IconBook size={18} /> Documentation</Link>
-        <Link className="btn btn-white" to={`${base}/keys?create=1`}><IconKey size={18} /> Free API Key</Link>
+        <Link className="btn btn-white" to={`${base}/keys?create=1`} aria-label="Free API Key"><IconKey size={18} /> <span className="hide-sm">Free API Key</span></Link>
         <div className="project-switch" ref={userRef}>
-          <button className="project-btn" onClick={() => setMenu(menu === 'user' ? null : 'user')} aria-haspopup="menu" aria-expanded={menu === 'user'}>
+          <button className="project-btn" onClick={() => setMenu(menu === 'user' ? null : 'user')} aria-label="Account menu" aria-haspopup="menu" aria-expanded={menu === 'user'}>
             <span className="hide-sm truncate" style={{ maxWidth: 180 }}>{user.name}</span><IconChevron size={16} />
           </button>
           {menu === 'user' && (

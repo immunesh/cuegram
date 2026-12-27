@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Backdrop, LiquidScene } from '../../components/Liquid.jsx';
 import { useCatalog } from '../../lib/auth.jsx';
 import { Spinner } from '../../components/ui.jsx';
 
@@ -26,14 +27,19 @@ export default function Pricing() {
 
   return (
     <>
-      <section className="section" style={{ paddingBottom: 48 }}>
-        <div className="center stack" style={{ justifyItems: 'center', marginBottom: 48 }}>
+      <section className="page-hero">
+        <Backdrop />
+        <LiquidScene scene="page" />
+        <div className="hero-wrap"><div className="hero-inner">
           <h1 className="h-display">Cuegram Pricing</h1>
-          <p className="lead" style={{ maxWidth: 720 }}><strong style={{ color: 'var(--text)' }}>Straightforward costs for projects at any scale.</strong> Whether you are exploring or deploying at scale, plans are built for building — not contract negotiation.</p>
-        </div>
+          <p className="lead"><strong style={{ color: 'var(--text)' }}>Straightforward costs for projects at any scale.</strong> Whether you are exploring or deploying at scale, plans are built for building — not contract negotiation.</p>
+        </div></div>
+      </section>
+
+      <section className="section" style={{ paddingTop: 64, paddingBottom: 48 }}>
         <div className="price-plans">
           <div className="plan featured">
-            <span className="badge badge-green" style={{ justifySelf: 'start' }}>Most popular</span>
+            <span className="badge badge-accent" style={{ justifySelf: 'start' }}>Most popular</span>
             <h3 style={{ fontSize: 22 }}>Pay As You Go</h3>
             <div><div className="price">$200</div><span className="muted">free credit, then pay as you go</span></div>
             <p className="muted">No minimums. No expiration. <strong style={{ color: 'var(--text)' }}>No credit card required.</strong></p>

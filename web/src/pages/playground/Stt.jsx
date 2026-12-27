@@ -165,7 +165,7 @@ export default function SttPlayground() {
           </div>
         </div>
         {source && (
-          <div className="row" style={{ marginTop: 24, padding: 12, borderRadius: 10, background: 'rgba(0,0,0,0.35)' }}>
+          <div className="row" style={{ marginTop: 24, padding: 12, borderRadius: 10, background: 'rgba(12,17,69,0.6)' }}>
             <span className="badge badge-green">Selected</span><span className="grow truncate">{source.name}</span>
             {source.kind !== 'url' && audioUrl && <audio src={audioUrl} controls style={{ height: 32 }} />}
             <button className="icon-btn" onClick={() => setSource(null)} aria-label="Clear audio"><IconX size={18} /></button>

@@ -1,10 +1,11 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
+import { Backdrop, LiquidScene } from '../../components/Liquid.jsx';
 import { CodeTabs } from '../../components/ui.jsx';
 import { IconEar, IconMic, IconHeadset, IconBrain, IconCheck } from '../../components/Icons.jsx';
 
 const PRODUCTS = {
   'speech-to-text': {
-    icon: IconEar, color: '#3b82f6', eyebrow: 'Speech-to-Text API',
+    icon: IconEar, color: '#4aa8ff', eyebrow: 'Speech-to-Text API',
     title: 'Transcription that keeps up with every conversation',
     lead: 'Turn pre-recorded files and live audio streams into accurate, formatted transcripts with word-level timestamps.',
     features: [
@@ -30,7 +31,7 @@ const PRODUCTS = {
     playground: 'playground/stt',
   },
   'text-to-speech': {
-    icon: IconMic, color: '#ec4899', eyebrow: 'Text-to-Speech API',
+    icon: IconMic, color: '#00ffff', eyebrow: 'Text-to-Speech API',
     title: 'Natural voices for real-time applications',
     lead: 'Lyra voices turn text into expressive speech, streamed sentence by sentence so your users hear the first words fast.',
     features: [
@@ -58,7 +59,7 @@ ws.onmessage = (e) => typeof e.data === "string" ? console.log(e.data) : player.
     playground: 'playground/tts',
   },
   'voice-agent': {
-    icon: IconHeadset, color: '#8b5cf6', eyebrow: 'Voice Agent API',
+    icon: IconHeadset, color: '#b3a6ff', eyebrow: 'Voice Agent API',
     title: 'Build voice agents that listen, think and act',
     lead: 'One WebSocket runs speech recognition, an LLM of your choice and speech synthesis — with barge-in, function calling and latency metrics built in.',
     features: [
@@ -91,7 +92,7 @@ ws.onmessage = (e) => typeof e.data === "string" ? console.log(e.data) : player.
     playground: 'playground/agent',
   },
   'audio-intelligence': {
-    icon: IconBrain, color: '#2ce59a', eyebrow: 'Audio Intelligence API',
+    icon: IconBrain, color: '#4df0d0', eyebrow: 'Audio Intelligence API',
     title: 'Insight from every conversation',
     lead: 'Summaries, topics, intents, sentiment and entities — on transcripts with /v1/listen or on any text with /v1/read.',
     features: [
@@ -119,24 +120,26 @@ export default function Product() {
   const Ic = p.icon;
   return (
     <>
-      <section className="section" style={{ paddingBottom: 48 }}>
-        <div className="grid-2" style={{ alignItems: 'center', gap: 56 }}>
-          <div className="stack" style={{ gap: 22 }}>
-            <div className="row"><div className="product-icon" style={{ background: `${p.color}22`, color: p.color }}><Ic size={24} /></div><span className="eyebrow">{p.eyebrow}</span></div>
+      <section className="page-hero">
+        <Backdrop />
+        <LiquidScene scene="page" />
+        <div className="hero-wrap">
+          <div className="hero-inner">
+            <div className="row"><div className="product-icon" style={{ background: '#fff', color: 'var(--accent-ink)' }}><Ic size={24} /></div><span className="eyebrow">{p.eyebrow}</span></div>
             <h1 className="h-display" style={{ fontSize: 'clamp(36px, 5vw, 56px)' }}>{p.title}</h1>
             <p className="lead">{p.lead}</p>
             <div className="row wrap">
               <Link to="/signup" className="btn btn-primary btn-lg">Start free</Link>
-              <Link to="/console" className="btn btn-outline btn-lg">Open playground</Link>
+              <Link to="/console" className="btn btn-white btn-lg">Open playground</Link>
             </div>
           </div>
-          <CodeTabs samples={p.code} />
         </div>
       </section>
-      <section className="section" style={{ paddingTop: 48 }}>
+      <section className="section stack" style={{ gap: 40, paddingTop: 72 }}>
+        <CodeTabs samples={p.code} />
         <div className="grid-3">
           {p.features.map(([t, d]) => (
-            <div key={t} className="card stack-sm">
+            <div key={t} className="card card-3d stack-sm">
               <IconCheck style={{ color: 'var(--accent)' }} />
               <strong style={{ fontSize: 17 }}>{t}</strong>
               <span className="muted">{d}</span>
@@ -146,6 +149,7 @@ export default function Product() {
       </section>
       <section className="section">
         <div className="cta-band">
+          <LiquidScene scene="center" />
           <h2 className="h-section">Try the {p.eyebrow.replace(' API', '')} in your browser</h2>
           <p className="lead">Sign up to get $200 in credit and an interactive playground with code samples.</p>
           <Link to="/signup" className="btn btn-primary btn-lg">Sign up free</Link>

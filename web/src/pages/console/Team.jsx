@@ -122,7 +122,7 @@ export default function Team() {
         </div>
       )}
 
-      <div className="card stack" style={{ borderColor: 'rgba(248,113,113,0.35)' }}>
+      <div className="card stack" style={{ borderColor: 'rgba(255,152,163,0.5)' }}>
         <h3 style={{ fontSize: 18 }}>Danger zone</h3>
         <div className="row wrap">
           <button className="btn btn-danger" onClick={() => setConfirm({ title: 'Leave project?', message: 'You will lose access unless someone invites you again.', label: 'Leave project', run: async () => { await api(`/projects/${project.id}/leave`, { method: 'POST', body: {} }); await refresh(); nav('/console'); } })}>Leave project</button>

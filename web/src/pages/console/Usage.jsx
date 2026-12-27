@@ -171,7 +171,7 @@ export function UsageLogs() {
 
       {open && (
         <>
-          <div className="overlay" style={{ background: 'rgba(0,0,0,0.4)' }} onClick={() => setOpen(null)} />
+          <div className="overlay" style={{ background: 'rgba(8,11,60,0.55)' }} onClick={() => setOpen(null)} />
           <aside className="drawer" aria-label="Request details">
             <div className="row-between" style={{ padding: '20px 24px', borderBottom: '1px solid var(--border)' }}>
               <h3 style={{ fontSize: 18 }}>Request details</h3>

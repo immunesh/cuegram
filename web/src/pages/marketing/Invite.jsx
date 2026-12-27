@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
+import { Backdrop, LiquidScene } from '../../components/Liquid.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { useAsync, Spinner } from '../../components/ui.jsx';
 import { Logo } from '../../components/Icons.jsx';
@@ -25,7 +26,9 @@ export default function Invite() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16 }}>
+    <div className="invite-page">
+      <Backdrop />
+      <LiquidScene scene="center" />
       <div className="card stack" style={{ width: 'min(460px, 100%)', textAlign: 'center', justifyItems: 'center' }}>
         <Logo />
         {invite.loading ? <Spinner /> : invite.error ? (

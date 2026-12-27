@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Logo } from '../../components/Icons.jsx';
+import { Backdrop, LiquidScene } from '../../components/Liquid.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 
 function AuthShell({ title, subtitle, children }) {
   return (
     <div className="auth-page">
       <div className="auth-art">
+        <Backdrop drop={false} />
+        <LiquidScene scene="hero" />
         <Link to="/" style={{ position: 'absolute', top: 40, left: 48 }}><Logo /></Link>
         <div className="stack" style={{ maxWidth: 460 }}>
-          <h2 style={{ fontSize: 40, fontWeight: 800 }}>Build with voice AI in minutes.</h2>
-          <p className="lead" style={{ color: '#d6d3f5' }}>Speech-to-text, text-to-speech, voice agents and intelligence — with $200 in free credit and no credit card.</p>
+          <h2 style={{ fontSize: 44, fontWeight: 700 }}>Build with voice AI in minutes.</h2>
+          <p className="lead">Speech-to-text, text-to-speech, voice agents and intelligence — with $200 in free credit and no credit card.</p>
         </div>
       </div>
       <div className="auth-form">

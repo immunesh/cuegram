@@ -37,15 +37,31 @@ export default function MarketingLayout() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [banner, setBanner] = useState(() => localStorage.getItem('cg-banner') !== 'hidden');
+  const [scrolled, setScrolled] = useState(false);
   const loc = useLocation();
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   useEffect(() => {
     setOpen(false);
     if (!loc.hash) window.scrollTo(0, 0);
   }, [loc.pathname, loc.hash]);
 
   return (
-    <>
-      <header className="site-nav">
+    <div className="site">
+      {banner && loc.pathname === '/' && (
+        <div className="banner">
+          <div className="inner">
+            <span>New: the Voice Agent API now supports function calling and bring-your-own LLM.</span>
+            <Link to="/product/voice-agent" className="more">Learn more <IconArrowRight size={16} /></Link>
+            <button className="icon-btn" aria-label="Dismiss banner" onClick={() => { localStorage.setItem('cg-banner', 'hidden'); setBanner(false); }}><IconX size={18} /></button>
+          </div>
+        </div>
+      )}
+      <header className={`site-nav ${scrolled || open ? 'solid' : ''}`}>
         <div className="inner">
           <Link to="/" aria-label="Cuegram home"><Logo /></Link>
           <nav className="nav-links" aria-label="Main">
@@ -63,44 +79,35 @@ export default function MarketingLayout() {
             <Link className="nav-link" to="/pricing">Pricing</Link>
           </nav>
           <div className="nav-actions">
-            <Link className="btn btn-outline hide-sm" to="/contact" style={{ borderColor: 'var(--accent)' }}>Contact Us</Link>
+            <Link className="btn btn-outline hide-sm hide-md" to="/contact">Contact Us</Link>
             {user ? (
-              <Link className="btn btn-white hide-sm" to="/console">Open Console</Link>
+              <Link className="btn btn-primary hide-sm" to="/console">Open Console</Link>
             ) : (
               <>
-                <Link className="btn btn-outline hide-sm" to="/login">Log In</Link>
-                <Link className="btn btn-white hide-sm" to="/signup">Sign Up Free</Link>
+                <Link className="btn btn-white hide-sm" to="/login">Log In</Link>
+                <Link className="btn btn-primary hide-sm" to="/signup">Sign Up Free</Link>
               </>
             )}
             <button className="icon-btn mobile-toggle" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <IconX /> : <IconMenu />}</button>
           </div>
         </div>
         {open && (
-          <div className="only-mobile" style={{ padding: '8px 16px 20px', display: 'grid', gap: 4, borderTop: '1px solid var(--border)' }}>
+          <div className="only-mobile nav-drawer" style={{ padding: '8px 16px 20px', display: 'grid', gap: 4, borderTop: '1px solid var(--border)' }}>
             {MENUS.flatMap((m) => m.items.slice(0, 2)).map(([to, title]) => <Link key={to + title} className="nav-link" to={to}>{title}</Link>)}
             <Link className="nav-link" to="/pricing">Pricing</Link>
             <Link className="nav-link" to="/docs">Docs</Link>
             <div className="row" style={{ marginTop: 8 }}>
-              {user ? <Link className="btn btn-white btn-block" to="/console">Open Console</Link> : <>
-                <Link className="btn btn-outline grow" to="/login">Log In</Link>
-                <Link className="btn btn-white grow" to="/signup">Sign Up Free</Link>
+              {user ? <Link className="btn btn-primary btn-block" to="/console">Open Console</Link> : <>
+                <Link className="btn btn-white grow" to="/login">Log In</Link>
+                <Link className="btn btn-primary grow" to="/signup">Sign Up Free</Link>
               </>}
             </div>
           </div>
         )}
       </header>
-      {banner && loc.pathname === '/' && (
-        <div className="banner">
-          <div className="inner">
-            <span>New: the Voice Agent API now supports function calling and bring-your-own LLM.</span>
-            <Link to="/product/voice-agent" className="row" style={{ gap: 6, color: '#1e3a8a' }}>Learn more <IconArrowRight size={16} /></Link>
-            <button className="icon-btn" style={{ color: '#0a0a0c', marginLeft: 'auto' }} aria-label="Dismiss banner" onClick={() => { localStorage.setItem('cg-banner', 'hidden'); setBanner(false); }}><IconX size={18} /></button>
-          </div>
-        </div>
-      )}
       <main><Outlet /></main>
       <Footer />
-    </>
+    </div>
   );
 }
 

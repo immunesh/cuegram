@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IconEar, IconMic, IconHeadset, IconBrain, IconArrowRight, IconRocket, IconPlay, IconStop, IconCode, IconUsers, IconBuilding, IconShield, IconBolt, IconGlobe } from '../../components/Icons.jsx';
 import { CodeTabs, Spinner } from '../../components/ui.jsx';
+import { Backdrop, LiquidScene } from '../../components/Liquid.jsx';
 import { useCatalog } from '../../lib/auth.jsx';
 import { api } from '../../lib/api.js';
 
 const PRODUCTS = [
-  { to: '/product/speech-to-text', icon: IconEar, color: '#3b82f6', title: 'Speech-to-text', text: 'Real-time and pre-recorded transcription with word timings, diarization and smart formatting.' },
-  { to: '/product/text-to-speech', icon: IconMic, color: '#ec4899', title: 'Text-to-speech', text: '27 natural voices across American and British English, streamed sentence by sentence.' },
-  { to: '/product/voice-agent', icon: IconHeadset, color: '#8b5cf6', title: 'Voice Agent', text: 'Listening, thinking and speaking in one WebSocket — with barge-in and function calling.' },
-  { to: '/product/audio-intelligence', icon: IconBrain, color: '#2ce59a', title: 'Audio Intelligence', text: 'Summaries, topics, intents, sentiment and entities from every conversation.' },
+  { to: '/product/speech-to-text', icon: IconEar, color: '#4aa8ff', title: 'Speech-to-text', text: 'Real-time and pre-recorded transcription with word timings, diarization and smart formatting.' },
+  { to: '/product/text-to-speech', icon: IconMic, color: '#00ffff', title: 'Text-to-speech', text: '27 natural voices across American and British English, streamed sentence by sentence.' },
+  { to: '/product/voice-agent', icon: IconHeadset, color: '#b3a6ff', title: 'Voice Agent', text: 'Listening, thinking and speaking in one WebSocket — with barge-in and function calling.' },
+  { to: '/product/audio-intelligence', icon: IconBrain, color: '#4df0d0', title: 'Audio Intelligence', text: 'Summaries, topics, intents, sentiment and entities from every conversation.' },
 ];
 
 const PIPELINE = [
@@ -27,19 +28,20 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <Wave />
-        <div className="hero-inner">
+        <Backdrop />
+        <LiquidScene scene="hero" />
+        <div className="hero-wrap"><div className="hero-inner">
           <Link to="/product/voice-agent" className="promo-pill"><IconRocket size={18} style={{ color: 'var(--accent)' }} /> Voice agents with function calling are here <IconArrowRight size={18} style={{ color: 'var(--accent)' }} /></Link>
           <h1 className="h-display">Voice AI built for real conversations.</h1>
-          <p className="lead" style={{ color: '#e5e7ff', maxWidth: 780 }}>
+          <p className="lead">
             Cue models listen. Lyra voices speak. One platform for speech-to-text, text-to-speech, voice agents and audio intelligence —
             in real time or batch, running on infrastructure you control.
           </p>
-          <div className="row wrap" style={{ justifyContent: 'center' }}>
-            <Link to="/signup" className="btn btn-white btn-lg">Try for free</Link>
-            <Link to="/contact" className="btn btn-lg" style={{ background: '#000', border: '1px solid var(--accent)' }}>Get a demo</Link>
+          <div className="row wrap">
+            <Link to="/signup" className="btn btn-primary btn-lg">Get started</Link>
+            <Link to="/contact" className="btn btn-white btn-lg">Get a demo</Link>
           </div>
-        </div>
+        </div></div>
       </section>
 
       <section className="section section-sm center">
@@ -147,7 +149,7 @@ ws.onmessage = (e) => {
             [IconUsers, 'Integrate Cuegram', 'For platforms embedding voice AI for their own customers, with per-project keys and usage.', '/contact', 'Become a Partner'],
             [IconBuilding, 'Custom deployments', 'For enterprises with unique workflows, volume pricing and compliance needs.', '/contact', 'Talk to Sales'],
           ].map(([Ic, t, d, to, cta]) => (
-            <div key={t} className="card stack">
+            <div key={t} className="card card-3d stack">
               <Ic size={28} style={{ color: 'var(--accent)' }} />
               <h3 style={{ fontSize: 22 }}>{t}</h3>
               <p className="muted">{d}</p>
@@ -159,24 +161,16 @@ ws.onmessage = (e) => {
 
       <section className="section">
         <div className="cta-band">
+          <LiquidScene scene="center" />
           <h2 className="h-section">Start building with $200 in free credit</h2>
           <p className="lead">No credit card required. Create a project, get an API key and make your first request in minutes.</p>
           <div className="row wrap" style={{ justifyContent: 'center' }}>
             <Link to="/signup" className="btn btn-primary btn-lg">Sign up for free</Link>
-            <Link to="/contact" className="btn btn-outline btn-lg">Get a demo</Link>
+            <Link to="/contact" className="btn btn-white btn-lg">Get a demo</Link>
           </div>
         </div>
       </section>
     </>
-  );
-}
-
-function Wave() {
-  const bars = Array.from({ length: 96 }, (_, i) => 20 + Math.abs(Math.sin(i * 0.35) * 60 + Math.sin(i * 0.11) * 40));
-  return (
-    <svg className="wave" viewBox="0 0 960 160" preserveAspectRatio="none" aria-hidden="true">
-      {bars.map((h, i) => <rect key={i} x={i * 10} y={160 - h} width="5" height={h} rx="2.5" fill="#fff" opacity={0.25 + (i % 5) * 0.08} />)}
-    </svg>
   );
 }
 
@@ -241,5 +235,6 @@ function TryTts() {
 export function orbGradient(seed) {
   let h = 0;
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return `radial-gradient(circle at 35% 30%, hsl(${h} 90% 80%), hsl(${(h + 40) % 360} 85% 55%) 45%, hsl(${(h + 200) % 360} 70% 30%))`;
+  h = 172 + (h % 64); // stay between aqua and indigo
+  return `radial-gradient(circle at 32% 26%, #fff 0 6%, hsl(${h} 100% 72%) 24%, hsl(${h + 18} 80% 48%) 55%, hsl(${h + 30} 75% 30%))`;
 }

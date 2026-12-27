@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { CodeBlock } from '../../components/ui.jsx';
+import { Backdrop, LiquidScene } from '../../components/Liquid.jsx';
 import { useCatalog } from '../../lib/auth.jsx';
 
 const NAV = [
@@ -33,6 +34,15 @@ export default function Docs() {
   }, [loc.hash]);
 
   return (
+    <>
+    <section className="page-hero short" id="intro">
+      <Backdrop />
+      <LiquidScene scene="page" />
+      <div className="hero-wrap"><div className="hero-inner">
+        <h1 className="h-display">Cuegram API</h1>
+        <p className="lead">Cuegram exposes REST and WebSocket APIs for speech-to-text, text-to-speech, voice agents and text intelligence. All endpoints live under <code>/v1</code> on your Cuegram host. Requests are billed to the project that owns the API key, and every request appears in the console's usage logs.</p>
+      </div></div>
+    </section>
     <div className="doc-layout">
       <nav className="doc-nav" aria-label="Documentation">
         {NAV.map(([group, items]) => (
@@ -43,9 +53,6 @@ export default function Docs() {
         ))}
       </nav>
       <article className="doc">
-        <h1 className="h-section" id="intro">Cuegram API</h1>
-        <p>Cuegram exposes REST and WebSocket APIs for speech-to-text, text-to-speech, voice agents and text intelligence. All endpoints live under <code>/v1</code> on your Cuegram host. Requests are billed to the project that owns the API key, and every request appears in the console's usage logs.</p>
-
         <h2 id="auth">Authentication</h2>
         <p>Create an API key in the console under <strong>API Keys</strong>. Send it in the <code>Authorization</code> header using the <code>Token</code> scheme (<code>Bearer</code> is also accepted):</p>
         <CodeBlock code={'Authorization: Token YOUR_API_KEY'} />
@@ -261,5 +268,6 @@ ws.onmessage = (e) => {
         <p>Concurrency limits on Pay As You Go: 50 pre-recorded transcriptions, 150 streams, 45 TTS requests, 45 voice agents and 10 intelligence requests at once. Growth raises streams to 225 and TTS/agents to 60.</p>
       </article>
     </div>
+    </>
   );
 }
