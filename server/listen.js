@@ -4,6 +4,8 @@ import { transcribe, resolveSttModel } from './engines/stt.js';
 import { diarize } from './engines/diarize.js';
 import { toWords, applyFeatures, buildUtterances } from './engines/postprocess.js';
 import { analyze, averageSentiment } from './engines/intelligence.js';
+import { parseSampleRate } from './engines/audio.js';
+import { HttpError } from './auth.js';
 
 const BOOL = ['punctuate', 'smart_format', 'diarize', 'utterances', 'paragraphs', 'profanity_filter', 'filler_words', 'numerals', 'multichannel', 'summarize', 'topics', 'intents', 'sentiment', 'detect_entities', 'detect_language', 'interim_results', 'vad_events', 'dictation', 'measurements', 'no_delay'];
 
@@ -33,8 +35,9 @@ export function parseListenOptions(q) {
   o.tag = asList(q.tag);
   o.callback = q.callback ? String(q.callback) : undefined;
   o.encoding = q.encoding ? String(q.encoding) : undefined;
-  o.sample_rate = q.sample_rate ? Number(q.sample_rate) : undefined;
+  o.sample_rate = parseSampleRate(q.sample_rate);
   o.channels = q.channels ? Number(q.channels) : undefined;
+  if (o.channels !== undefined && !(Number.isInteger(o.channels) && o.channels >= 1 && o.channels <= 16)) throw new HttpError(400, 'channels must be a whole number from 1 to 16.');
   o.endpointing = q.endpointing === 'false' ? false : q.endpointing !== undefined ? Number(q.endpointing) : undefined;
   o.utterance_end_ms = q.utterance_end_ms ? Number(q.utterance_end_ms) : undefined;
   if (o.smart_format) o.punctuate = true;

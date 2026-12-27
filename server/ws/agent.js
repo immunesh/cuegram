@@ -1,11 +1,12 @@
 import { transcribe } from '../engines/stt.js';
 import { synthesizePiece, resolveVoice, TTS_SAMPLE_RATE } from '../engines/tts.js';
 import { streamChat, resolveProvider } from '../engines/llm.js';
-import { createPcmResampler, createStreamDecoder, SAMPLE_RATE } from '../engines/audio.js';
+import { createPcmResampler, createStreamDecoder, parseSampleRate, parseOutputRate, SAMPLE_RATE } from '../engines/audio.js';
 import { applyFeatures, toWords } from '../engines/postprocess.js';
 import { Vad } from '../engines/vad.js';
 import { agentCost, STT_MODELS, DEFAULT_TTS } from '../catalog.js';
 import { logRequest, uuid } from '../auth.js';
+import { safeFetch, parsePublicUrl } from '../safe-fetch.js';
 import { sendJson, sendError, encodeRaw, RAW_OUTPUT, speakable } from './common.js';
 
 const MAX_TOOL_ROUNDS = 5;
@@ -51,8 +52,10 @@ export function handleAgent(ws, req, key, _query, release) {
     const a = msg.agent || {};
     const input = msg.audio?.input || { encoding: 'linear16', sample_rate: 16000 };
     const out = msg.audio?.output || {};
-    output = { encoding: out.encoding || 'linear16', sample_rate: Number(out.sample_rate) || 24000 };
+    output = { encoding: out.encoding || 'linear16', sample_rate: parseOutputRate(out.sample_rate, 'audio.output.sample_rate') || 24000 };
     if (!RAW_OUTPUT.includes(output.encoding)) throw new Error(`audio.output.encoding must be one of ${RAW_OUTPUT.join(', ')}`);
+    const rate = parseSampleRate(input.sample_rate, { name: 'audio.input.sample_rate' }) || 16000;
+    for (const e of [a.think?.endpoint, ...(a.think?.functions || []).map((f) => f?.endpoint)]) if (e?.url) parsePublicUrl(e.url);
     listenModel = a.listen?.provider?.model && STT_MODELS[a.listen.provider.model] ? a.listen.provider.model : 'cue-lite';
     keyterms = a.listen?.provider?.keyterms || [];
     voice = resolveVoice(a.speak?.provider?.model || DEFAULT_TTS).id;
@@ -70,7 +73,6 @@ export function handleAgent(ws, req, key, _query, release) {
         .map((m) => ({ role: m.role, content: String(m.content || '') }));
     }
 
-    const rate = Number(input.sample_rate) || 16000;
     if (['linear16', 'linear32'].includes(input.encoding || 'linear16')) {
       const resampler = createPcmResampler(rate, input.encoding || 'linear16');
       feed = (buf) => onPcm(resampler(buf));
@@ -240,11 +242,14 @@ export function handleAgent(ws, req, key, _query, release) {
     // Server-side functions declare an HTTP endpoint; everything else runs in the client.
     if (def?.endpoint?.url) {
       try {
-        const r = await fetch(def.endpoint.url, {
-          method: def.endpoint.method || 'POST',
+        const method = String(def.endpoint.method || 'POST').toUpperCase();
+        const r = await safeFetch(def.endpoint.url, {
+          method,
           headers: { 'content-type': 'application/json', ...(def.endpoint.headers || {}) },
-          body: (def.endpoint.method || 'POST') === 'GET' ? undefined : JSON.stringify(call.input),
+          body: method === 'GET' ? undefined : JSON.stringify(call.input),
           signal,
+          timeoutMs: FUNCTION_TIMEOUT_MS,
+          maxBytes: 5 * 1024 * 1024,
         });
         return (await r.text()).slice(0, 8000);
       } catch (e) {

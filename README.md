@@ -11,7 +11,7 @@ npm run build        # builds the web app into dist/
 npm start            # http://127.0.0.1:4000
 ```
 
-Open http://127.0.0.1:4000, sign up (every new project gets $200 of credit), and use the playgrounds or create an API key.
+Open http://127.0.0.1:4000, sign up (every new account gets $200 of credit in its first project), and use the playgrounds or create an API key.
 
 The first request to each model downloads its weights into `.models/`, about 450 MB for the defaults. To fetch them ahead of time, run `npm run warmup`. To also get Cue Pro and the local LLM, run `npm run warmup -- --all`.
 
@@ -58,7 +58,8 @@ Copy `.env.example` to `.env` to configure ports, storage paths, the diarization
 - **Diarization is beta.** It is reliable for distinct voices, and similar voices of the same gender can merge (tune `DIARIZE_THRESHOLD`). It isn't available on live streams.
 - **Language:** recognition supports 40+ languages; TTS voices are English only.
 - **Speed:** on a laptop CPU, Cue Base transcribes at about 10× real time, and TTS produces the first sentence in about 1–2 s.
-- **Security:** `url`, `callback`, BYO-LLM `endpoint` and server-side function URLs are fetched by the server. Restrict outbound network access if you expose Cuegram to untrusted users.
+- **Security:** `url`, `callback`, BYO-LLM `endpoint` and server-side function URLs are fetched by the server. It only connects to public addresses, and re-checks after DNS lookup and on every redirect. Set `ALLOW_PRIVATE_URLS=true` only for local development.
+- **Login limits** are counted per client IP address, in memory. If a proxy or load balancer on another machine sits in front of Cuegram, set `TRUST_PROXY` (see `.env.example`); otherwise all visitors look like one client and share the limits.
 - **Not copied:** Cuegram is an independent implementation. It uses no Deepgram code, models, branding or customer content.
 
 ## Project layout

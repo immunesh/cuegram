@@ -9,9 +9,10 @@ import { publicCatalog, sttCost, ttsCost, intelligenceCost, STT_MODELS, TTS_VOIC
 import { decodeAudio } from '../engines/audio.js';
 import { parseListenOptions, transcribeFile, billableFeatures, enabledFeatures } from '../listen.js';
 import { synthesize, resolveVoice, TTS_SAMPLE_RATE } from '../engines/tts.js';
-import { encodeAudio, floatToInt16, resample } from '../engines/audio.js';
+import { encodeAudio, floatToInt16, resample, parseOutputRate } from '../engines/audio.js';
 import { analyze, averageSentiment } from '../engines/intelligence.js';
 import { usageSummary, listRequests, getRequest } from '../usage.js';
+import { safeFetch, assertPublicUrl } from '../safe-fetch.js';
 
 export const v1 = express.Router();
 const rawBody = express.raw({ type: () => true, limit: config.maxUploadBytes });
@@ -45,14 +46,17 @@ function billable(endpoint, handler) {
 }
 
 async function fetchRemote(url) {
-  let u;
-  try { u = new URL(url); } catch { throw new HttpError(400, 'Invalid url in request body.'); }
-  if (!['http:', 'https:'].includes(u.protocol)) throw new HttpError(400, 'Only http(s) URLs are supported.');
-  const r = await fetch(u, { redirect: 'follow' });
-  if (!r.ok) throw new HttpError(400, `Could not fetch remote audio (HTTP ${r.status}).`, 'REMOTE_CONTENT_ERROR');
-  const len = Number(r.headers.get('content-length') || 0);
-  if (len > config.maxUploadBytes) throw new HttpError(413, 'Remote file is too large.');
-  return Buffer.from(await r.arrayBuffer());
+  try {
+    const r = await safeFetch(url, { timeoutMs: 5 * 60 * 1000, maxBytes: config.maxUploadBytes });
+    if (!r.ok) {
+      r.body?.cancel().catch(() => {});
+      throw new HttpError(400, `Could not fetch the remote file (HTTP ${r.status}).`, 'REMOTE_CONTENT_ERROR');
+    }
+    return Buffer.from(await r.arrayBuffer());
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    throw new HttpError(400, `Could not fetch the remote file: ${e.name === 'TimeoutError' ? 'it took too long' : e.code || e.message}.`, 'REMOTE_CONTENT_ERROR');
+  }
 }
 
 function readJsonBody(buf) {
@@ -95,10 +99,12 @@ v1.post('/listen', requireApiKey, rawBody, billable('listen', async (req, res, c
   };
 
   if (o.callback) {
+    await assertPublicUrl(o.callback); // reject a bad URL now, not after the work is done
     // Asynchronous mode: acknowledge now, POST results to the callback URL when done.
     res.json({ request_id: ctx.requestId });
     const response = await work();
-    fetch(o.callback, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(response) })
+    safeFetch(o.callback, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(response) })
+      .then((r) => r.body?.cancel())
       .catch((e) => console.warn('[callback] delivery failed:', e.message));
     return;
   }
@@ -116,6 +122,7 @@ v1.post('/speak', requireApiKey, rawBody, billable('speak', async (req, res, ctx
   const encoding = String(req.query.encoding || 'mp3');
   const container = req.query.container ? String(req.query.container) : undefined;
   const speed = Number(req.query.speed || 1);
+  const sampleRate = parseOutputRate(req.query.sample_rate);
   ctx.characters = text.length;
   ctx.features = { encoding, ...(container ? { container } : {}), ...(speed !== 1 ? { speed } : {}) };
   ctx.cost = ttsCost({ characters: text.length, plan: req.apiKey.plan });
@@ -125,7 +132,7 @@ v1.post('/speak', requireApiKey, rawBody, billable('speak', async (req, res, ctx
 
   // Raw linear16 without a container streams sentence by sentence for low latency.
   if (encoding === 'linear16' && container === 'none') {
-    const rate = Number(req.query.sample_rate) || TTS_SAMPLE_RATE;
+    const rate = sampleRate || TTS_SAMPLE_RATE;
     res.setHeader('content-type', 'audio/l16');
     res.setHeader('x-cg-sample-rate', String(rate));
     let total = 0;
@@ -136,7 +143,7 @@ v1.post('/speak', requireApiKey, rawBody, billable('speak', async (req, res, ctx
   }
   const samples = await synthesize(text, { model: voice.id, speed });
   ctx.durationSec = samples.length / TTS_SAMPLE_RATE;
-  const out = await encodeAudio(samples, TTS_SAMPLE_RATE, { encoding, container, sample_rate: req.query.sample_rate, bit_rate: req.query.bit_rate });
+  const out = await encodeAudio(samples, TTS_SAMPLE_RATE, { encoding, container, sample_rate: sampleRate, bit_rate: req.query.bit_rate });
   res.setHeader('content-type', out.mime);
   res.setHeader('x-cg-sample-rate', String(out.sampleRate));
   res.setHeader('content-length', String(out.body.length));
@@ -181,6 +188,8 @@ v1.post('/read', requireApiKey, rawBody, billable('read', async (req, res, ctx) 
 
 // ------------------------------------------------------------------ temporary tokens
 v1.post('/auth/grant', requireApiKey, express.json(), (req, res) => {
+  // Otherwise a leaked short-lived token could renew itself forever.
+  if (req.apiKey.ephemeral) throw new HttpError(403, 'Temporary tokens cannot create new tokens. Use a regular API key.');
   const ttl = Math.min(3600, Math.max(1, Number(req.body?.ttl_seconds) || 30));
   const { key } = createApiKey({ projectId: req.apiKey.project_id, comment: `Temporary token (from ${req.apiKey.comment})`, role: 'member', ephemeral: true, expiresAt: new Date(Date.now() + ttl * 1000).toISOString() });
   res.json({ access_token: key, expires_in: ttl });

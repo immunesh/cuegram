@@ -94,7 +94,7 @@ export default function Team() {
       {isAdmin && (
         <div className="card stack">
           <h3 style={{ fontSize: 18 }}>Invite people</h3>
-          <p className="muted" style={{ fontSize: 14 }}>Invites create a link you share with your teammate. If they sign up with the invited email, they join automatically.</p>
+          <p className="muted" style={{ fontSize: 14 }}>Invites create a link you share with your teammate. They join by opening the link and logging in or signing up with the invited email.</p>
           <form className="row wrap" onSubmit={sendInvite}>
             <input className="input grow" style={{ minWidth: 220 }} type="email" required placeholder="teammate@company.com" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} aria-label="Email" />
             <select className="select" style={{ width: 140 }} value={invite.role} onChange={(e) => setInvite({ ...invite, role: e.target.value })} aria-label="Role">

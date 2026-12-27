@@ -7,12 +7,16 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const envFile = path.join(ROOT, '.env');
 if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
 
+// Express accepts a hop count, or names/addresses such as "loopback" or "10.0.0.0/8".
+const trustProxy = (v) => (v === undefined || v === '' ? 'loopback' : /^\d+$/.test(v) ? Number(v) : v);
 const bool = (v, d = false) => (v === undefined ? d : ['1', 'true', 'yes', 'on'].includes(String(v).toLowerCase()));
 
 export const config = {
   port: Number(process.env.PORT || 4000),
   host: process.env.HOST || '127.0.0.1',
   publicUrl: process.env.PUBLIC_URL || '',
+  trustProxy: trustProxy(process.env.TRUST_PROXY),
+  allowPrivateUrls: bool(process.env.ALLOW_PRIVATE_URLS, false),
   isProd: process.env.NODE_ENV === 'production',
   dataDir: path.resolve(ROOT, process.env.DATA_DIR || 'data'),
   modelsDir: path.resolve(ROOT, process.env.MODELS_DIR || '.models'),

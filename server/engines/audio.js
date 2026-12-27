@@ -7,6 +7,15 @@ export const SAMPLE_RATE = 16000;
 // Raw (headerless) encodings a client may declare with ?encoding=...
 const RAW_FORMATS = { linear16: 's16le', linear32: 's32le', mulaw: 'mulaw', alaw: 'alaw', 'pcm_f32le': 'f32le' };
 
+/** Validates a client-supplied sample rate. Returns undefined when it was not given. */
+export function parseSampleRate(value, { min = 8000, max = 192000, name = 'sample_rate' } = {}) {
+  if (value === undefined || value === null || value === '') return undefined;
+  const rate = Number(value);
+  if (!Number.isInteger(rate) || rate < min || rate > max) throw new HttpError(400, `${name} must be a whole number from ${min} to ${max}.`);
+  return rate;
+}
+export const parseOutputRate = (value, name) => parseSampleRate(value, { max: 48000, name });
+
 function inputArgs({ encoding, sample_rate, channels } = {}) {
   if (encoding && RAW_FORMATS[encoding]) {
     if (!sample_rate) throw new HttpError(400, `sample_rate is required when encoding=${encoding}.`);
@@ -83,6 +92,7 @@ export function createStreamDecoder(opts, onPcm) {
 /** Converts raw linear16 frames at the stream's sample rate to 16 kHz float32 without ffmpeg. */
 export function createPcmResampler(sampleRate, encoding = 'linear16') {
   const ratio = sampleRate / SAMPLE_RATE;
+  if (!(ratio > 0)) throw new HttpError(400, 'sample_rate must be a positive number.'); // otherwise the loop below never ends
   let pos = 0;
   let carry = Buffer.alloc(0);
   return (chunk) => {
@@ -164,7 +174,7 @@ export const OUTPUT_ENCODINGS = {
 export function encodeAudio(samples, inRate, { encoding = 'mp3', container, sample_rate, bit_rate } = {}) {
   const spec = OUTPUT_ENCODINGS[encoding];
   if (!spec) throw new HttpError(400, `Unsupported encoding "${encoding}". Use one of: ${Object.keys(OUTPUT_ENCODINGS).join(', ')}.`);
-  const outRate = Number(sample_rate) || (encoding === 'mulaw' || encoding === 'alaw' ? 8000 : inRate);
+  const outRate = parseOutputRate(sample_rate) || (encoding === 'mulaw' || encoding === 'alaw' ? 8000 : inRate);
   const ctr = container || spec.defaultContainer || 'none';
 
   if (encoding === 'linear16') {

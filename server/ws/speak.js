@@ -1,6 +1,7 @@
 import { resolveVoice, synthesizePiece, splitSentences, TTS_SAMPLE_RATE } from '../engines/tts.js';
 import { ttsCost } from '../catalog.js';
 import { logRequest, uuid } from '../auth.js';
+import { parseOutputRate } from '../engines/audio.js';
 import { sendJson, sendError, encodeRaw, RAW_OUTPUT } from './common.js';
 
 /** Streaming text-to-speech over WebSocket: /v1/speak */
@@ -23,7 +24,15 @@ export function handleSpeakStream(ws, req, key, query, release) {
     release();
     return;
   }
-  const out = { encoding, sample_rate: query.sample_rate };
+  let out;
+  try {
+    out = { encoding, sample_rate: parseOutputRate(query.sample_rate) };
+  } catch (e) {
+    sendError(ws, e.message, 'BadRequest', 'INVALID_QUERY_PARAMETER');
+    ws.close(1008, 'invalid sample_rate');
+    release();
+    return;
+  }
   let speed = Number(query.speed || 1);
   let buffer = '';
   let characters = 0;

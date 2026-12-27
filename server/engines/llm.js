@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { pipeline, TextStreamer } from '@huggingface/transformers';
 import { config } from '../config.js';
 import { HttpError } from '../auth.js';
+import { safeFetch } from '../safe-fetch.js';
 import { serialize, modelStatus, trackProgress } from './runtime.js';
 
 // Provider-neutral chat layer used by the voice agent and intelligence features.
@@ -179,12 +180,9 @@ async function* openaiStream({ model, system, messages, tools = [], signal, maxT
   if (temperature !== undefined && temperature !== null && temperature !== '') body.temperature = Number(temperature);
   if (json) body.response_format = { type: 'json_object' };
   if (tools.length) body.tools = tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description || '', parameters: t.parameters || { type: 'object', properties: {} } } }));
-  const res = await fetch(url, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-    signal,
-  });
+  const request = { method: 'POST', headers, body: JSON.stringify(body), signal };
+  // Customer endpoints must be public; the operator's own OPENAI_COMPAT_BASE_URL may be local (e.g. Ollama).
+  const res = endpoint?.url ? await safeFetch(url, { ...request, timeoutMs: 120000, maxBytes: 20 * 1024 * 1024 }) : await fetch(url, request);
   if (!res.ok) throw new Error(`LLM endpoint returned ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const decoder = new TextDecoder();
   let buf = '';

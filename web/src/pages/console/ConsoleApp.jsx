@@ -223,7 +223,7 @@ function NewProject({ onClose, onCreated }) {
     setBusy(true);
     try {
       const { id } = await api('/projects', { method: 'POST', body: { name } });
-      toast('Project created with $200 of free credit', 'success');
+      toast('Project created', 'success');
       onCreated(id);
     } catch (err) {
       toast(err.message, 'error');
@@ -233,7 +233,7 @@ function NewProject({ onClose, onCreated }) {
   return (
     <Modal title="Create a project" onClose={onClose}>
       <form className="stack" onSubmit={submit}>
-        <p className="muted">Projects keep API keys, usage, billing and team members separate.</p>
+        <p className="muted">Projects keep API keys, usage, billing and team members separate. Free credit applies to your first project only, so add credit in Billing before using a new one.</p>
         <label className="field"><span>Project name</span><input className="input" autoFocus required value={name} onChange={(e) => setName(e.target.value)} /></label>
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>

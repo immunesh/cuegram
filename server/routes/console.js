@@ -12,6 +12,7 @@ import { availableProviders, defaultProvider } from '../engines/llm.js';
 import { config } from '../config.js';
 import { synthesize, resolveVoice, TTS_SAMPLE_RATE } from '../engines/tts.js';
 import { encodeAudio } from '../engines/audio.js';
+import { createLimiter, assertUnderLimit, clientKey } from '../rate-limit.js';
 
 export const api = express.Router();
 api.use(express.json({ limit: '1mb' }));
@@ -77,10 +78,23 @@ api.post('/demo/speak', async (req, res) => {
 });
 
 // ------------------------------------------------------------------ auth
+const MINUTE = 60 * 1000;
+// Only failed password checks count. The tight limit is per client and account, so an
+// attacker elsewhere cannot easily lock the real owner out; the wider ones slow down
+// password spraying from one client and guessing spread over many clients.
+const loginByPair = createLimiter({ max: 10, windowMs: 15 * MINUTE });
+const loginByClient = createLimiter({ max: 50, windowMs: 15 * MINUTE });
+const loginByAccount = createLimiter({ max: 200, windowMs: 15 * MINUTE });
+const passwordChange = createLimiter({ max: 10, windowMs: 15 * MINUTE });
+const signupByClient = createLimiter({ max: 10, windowMs: 60 * MINUTE });
+
 api.post('/auth/signup', (req, res) => {
   const { email, password, name, company } = req.body || {};
   if (!emailOk(email)) throw new HttpError(400, 'Enter a valid email address.');
   if (!password || password.length < 8) throw new HttpError(400, 'Password must be at least 8 characters.');
+  const client = clientKey(req);
+  assertUnderLimit(res, [[signupByClient, client]], 'sign-up attempts');
+  signupByClient.hit(client);
   const { userId, projectId } = createUser({ email: email.trim(), password, name: (name || email.split('@')[0]).trim(), company });
   createSession(res, userId);
   res.json({ user: userJson(one('SELECT * FROM users WHERE id = ?', userId)), projectId });
@@ -88,8 +102,17 @@ api.post('/auth/signup', (req, res) => {
 
 api.post('/auth/login', (req, res) => {
   const { email, password } = req.body || {};
-  const user = one('SELECT * FROM users WHERE email = ?', String(email || '').trim());
-  if (!user || !verifyPassword(String(password || ''), user.password_hash)) throw new HttpError(401, 'Incorrect email or password.');
+  const address = String(email || '').trim();
+  const account = address.toLowerCase().slice(0, 254);
+  const client = clientKey(req);
+  const limits = [[loginByPair, `${client} ${account}`], [loginByClient, client], [loginByAccount, account]];
+  assertUnderLimit(res, limits, 'failed login attempts');
+  const user = one('SELECT * FROM users WHERE email = ?', address);
+  if (!user || !verifyPassword(String(password || ''), user.password_hash)) {
+    for (const [limiter, key] of limits) limiter.hit(key);
+    throw new HttpError(401, 'Incorrect email or password.');
+  }
+  loginByPair.reset(`${client} ${account}`);
   createSession(res, user.id);
   res.json({ user: userJson(user) });
 });
@@ -113,7 +136,11 @@ api.patch('/me', requireUser, (req, res) => {
   if (company !== undefined) run('UPDATE users SET company = ? WHERE id = ?', String(company).slice(0, 120), req.user.id);
   if (newPassword) {
     const u = one('SELECT password_hash FROM users WHERE id = ?', req.user.id);
-    if (!verifyPassword(String(currentPassword || ''), u.password_hash)) throw new HttpError(400, 'Current password is incorrect.');
+    assertUnderLimit(res, [[passwordChange, req.user.id]], 'incorrect password attempts');
+    if (!verifyPassword(String(currentPassword || ''), u.password_hash)) {
+      passwordChange.hit(req.user.id);
+      throw new HttpError(400, 'Current password is incorrect.');
+    }
     if (newPassword.length < 8) throw new HttpError(400, 'New password must be at least 8 characters.');
     run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(newPassword), req.user.id);
   }
@@ -269,13 +296,23 @@ api.get('/projects/:pid/requests/:rid', requireUser, requireProject(), (req, res
 
 // ------------------------------------------------------------------ billing
 // Payments run in test mode: credit purchases are recorded without charging a card.
+
+/** End of the project's current prepaid Growth year, or null when there is none. */
+function growthPaidUntil(projectId) {
+  const last = one(`SELECT MAX(created_at) AS at FROM transactions WHERE project_id = ? AND kind = 'prepaid'`, projectId).at;
+  if (!last) return null;
+  const end = new Date(last);
+  end.setUTCFullYear(end.getUTCFullYear() + 1);
+  return end > new Date() ? end.toISOString() : null;
+}
+
 api.get('/projects/:pid/billing', requireUser, requireProject(), (req, res) => {
   const p = one('SELECT plan FROM projects WHERE id = ?', req.params.pid);
   const settings = one('SELECT auto_reload, reload_threshold, reload_amount, low_balance_alert FROM billing_settings WHERE project_id = ?', req.params.pid);
   const transactions = all('SELECT id, amount, kind, description, created_at FROM transactions WHERE project_id = ? ORDER BY created_at DESC LIMIT 100', req.params.pid);
   const month = new Date().toISOString().slice(0, 7);
   const monthSpend = one(`SELECT COALESCE(SUM(cost), 0) AS v FROM requests WHERE project_id = ? AND substr(created_at, 1, 7) = ?`, req.params.pid, month).v;
-  res.json({ plan: p.plan, plans: PLANS, balance: balanceOf(req.params.pid), monthSpend, settings: { ...settings, auto_reload: !!settings?.auto_reload }, transactions, testMode: true });
+  res.json({ plan: p.plan, plans: PLANS, balance: balanceOf(req.params.pid), growthPaidUntil: growthPaidUntil(req.params.pid), monthSpend, settings: { ...settings, auto_reload: !!settings?.auto_reload }, transactions, testMode: true });
 });
 
 api.post('/projects/:pid/billing/credits', requireUser, requireProject('admin'), (req, res) => {
@@ -290,7 +327,8 @@ api.post('/projects/:pid/billing/plan', requireUser, requireProject('owner'), (r
   if (!['payg', 'growth'].includes(plan)) throw new HttpError(400, 'Choose payg or growth. Enterprise plans are arranged with sales.');
   tx(() => {
     run('UPDATE projects SET plan = ? WHERE id = ?', plan, req.params.pid);
-    if (plan === 'growth') {
+    // One prepaid credit per year: switching away and back does not buy it again.
+    if (plan === 'growth' && !growthPaidUntil(req.params.pid)) {
       run('INSERT INTO transactions (id, project_id, amount, kind, description, created_by) VALUES (?, ?, ?, ?, ?, ?)', uuid(), req.params.pid, 4000, 'prepaid', 'Growth plan annual prepaid credits (test mode)', req.user.id);
     }
   });

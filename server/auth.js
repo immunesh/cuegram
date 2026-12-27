@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { db, one, all, run, now, tx } from './db.js';
+import { db, one, run, now, tx } from './db.js';
 import { config } from './config.js';
 import { PLANS } from './catalog.js';
 
@@ -68,13 +68,13 @@ export function createUser({ email, name, password, company }) {
   const userId = uuid();
   return tx(() => {
     run('INSERT INTO users (id, email, name, password_hash, company) VALUES (?, ?, ?, ?, ?)', userId, email, name, hashPassword(password), company || null);
-    // Pending invites for this email are accepted automatically on signup.
-    const invites = all('SELECT * FROM invites WHERE email = ? AND accepted_at IS NULL', email);
-    for (const inv of invites) {
-      run('INSERT OR IGNORE INTO members (project_id, user_id, role) VALUES (?, ?, ?)', inv.project_id, userId, inv.role);
-      run('UPDATE invites SET accepted_at = ? WHERE id = ?', now(), inv.id);
-    }
+    // Signup does not prove who owns the email, so pending invites are only
+    // accepted through their secret link (POST /api/invites/:token/accept).
     const projectId = createProject({ name: `${email}'s Project`, ownerId: userId, company });
+    // Free credit is granted here, once per account, and never for later projects.
+    if (config.signupCredit > 0) {
+      run('INSERT INTO transactions (id, project_id, amount, kind, description, created_by) VALUES (?, ?, ?, ?, ?, ?)', uuid(), projectId, config.signupCredit, 'promo', 'Free credit for new accounts', userId);
+    }
     return { userId, projectId };
   });
 }
@@ -84,9 +84,6 @@ export function createProject({ name, ownerId, company }) {
   run('INSERT INTO projects (id, name, company) VALUES (?, ?, ?)', id, name, company || null);
   run('INSERT INTO members (project_id, user_id, role) VALUES (?, ?, ?)', id, ownerId, 'owner');
   run('INSERT INTO billing_settings (project_id) VALUES (?)', id);
-  if (config.signupCredit > 0) {
-    run('INSERT INTO transactions (id, project_id, amount, kind, description, created_by) VALUES (?, ?, ?, ?, ?, ?)', uuid(), id, config.signupCredit, 'promo', 'Free credit for new projects', ownerId);
-  }
   return id;
 }
 

@@ -75,9 +75,9 @@ export default function Billing() {
       {upgrade && (
         <Modal title="Upgrade to Growth" onClose={() => setUpgrade(false)} footer={<>
           <button className="btn btn-ghost" onClick={() => setUpgrade(false)}>Cancel</button>
-          <button className="btn btn-primary" onClick={async () => { try { await api(`/projects/${project.id}/billing/plan`, { method: 'POST', body: { plan: 'growth' } }); toast('Upgraded to Growth', 'success'); setUpgrade(false); billing.reload(); reload(); } catch (e) { toast(e.message, 'error'); } }}>Upgrade — $4,000/year</button>
+          <button className="btn btn-primary" onClick={async () => { try { await api(`/projects/${project.id}/billing/plan`, { method: 'POST', body: { plan: 'growth' } }); toast('Upgraded to Growth', 'success'); setUpgrade(false); billing.reload(); reload(); } catch (e) { toast(e.message, 'error'); } }}>{b.growthPaidUntil ? 'Switch to Growth' : 'Upgrade — $4,000/year'}</button>
         </>}>
-          <p className="text-2">Growth adds $4,000 of prepaid credit, lowers every rate by {Math.round(b.plans.growth.discount * 100)}% and raises concurrency to {b.plans.growth.concurrency['listen-stream']} streams and {b.plans.growth.concurrency.agent} voice agents.</p>
+          <p className="text-2">{b.growthPaidUntil ? `Your prepaid Growth year runs until ${new Date(b.growthPaidUntil).toLocaleDateString()}, so no new credit is added. Growth lowers` : 'Growth adds $4,000 of prepaid credit, lowers'} every rate by {Math.round(b.plans.growth.discount * 100)}% and raises concurrency to {b.plans.growth.concurrency['listen-stream']} streams and {b.plans.growth.concurrency.agent} voice agents.</p>
           <div className="notice info">Test mode: no card will be charged.</div>
         </Modal>
       )}

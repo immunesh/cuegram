@@ -8,7 +8,7 @@ const fmt = (v, unit) => `$${unit === 'hour' ? (v * 60).toFixed(3) : v.toFixed(4
 const FAQ = [
   ['How much does Speech-to-Text cost per hour?', 'Multiply the per-minute rate by 60. For example Cue Base pre-recorded is $0.0043/min, or $0.258 per audio hour on Pay As You Go. Use the $/hour toggle above to see every model.'],
   ['Do you charge for silence or round up audio time?', 'Pre-recorded audio is billed on its exact duration in seconds. Streaming is billed on the audio you send while the connection is open. Nothing is rounded up to the minute.'],
-  ['What is included in the $200 free credit?', 'Every new project receives $200 of credit that can be spent on any API — speech-to-text, text-to-speech, voice agents and intelligence. It does not expire.'],
+  ['What is included in the $200 free credit?', 'Every new account receives $200 of credit in its first project that can be spent on any API — speech-to-text, text-to-speech, voice agents and intelligence. It does not expire.'],
   ['How do you calculate costs for multichannel audio?', 'With multichannel=true each channel is transcribed independently, so a two-channel call is billed as twice its duration.'],
   ['What is the difference between Pay As You Go and Growth?', 'Growth is an annual prepaid commitment starting at $4,000 that unlocks 15% lower rates and higher concurrency. Pay As You Go has no minimums.'],
   ['How does pricing work for the Voice Agent API?', 'Voice agents are billed per minute of connection time after Settings are applied. Bringing your own LLM endpoint uses the lower BYO rate.'],

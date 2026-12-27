@@ -15,7 +15,7 @@ import { loadTts } from './engines/tts.js';
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', 'loopback');
+app.set('trust proxy', config.trustProxy);
 
 app.use((req, res, next) => {
   res.setHeader('x-content-type-options', 'nosniff');
